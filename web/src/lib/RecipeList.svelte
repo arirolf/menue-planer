@@ -86,7 +86,7 @@
 {#if editing}
   <RecipeForm recipe={editing} onsaved={closeForm} oncancel={closeForm} />
 {:else if creating}
-  <RecipeForm oncancel={closeForm} />
+  <RecipeForm oncancel={closeForm} onedit={(id) => { creating = false; edit(id); }} />
 {:else}
   <div class="page">
     <div class="head">

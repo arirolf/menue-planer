@@ -8,6 +8,7 @@ import listsRouter, { validUserIds } from './lists.js';
 import shopRouter, { nameKey, setTag, tagMap } from './shop.js';
 import basicsRouter from './basics.js';
 import itemPhotosRouter, { householdPhotoFiles } from './itemPhotos.js';
+import recipePhotosRouter, { recipePhotos, dishThumbs, recipePhotoFiles } from './recipePhotos.js';
 import calendarsRouter, { adminRouter as adminCalendarsRouter } from './calendars.js';
 import { PRESET_SERVINGS } from './shared/scale.js';
 import { sweepOrphans, removeFiles } from './uploads.js';
@@ -72,6 +73,12 @@ function validateRecipe(body) {
     return 'notes must be text (max 2000 characters)';
   }
   if (body.checked !== undefined && typeof body.checked !== 'boolean') return 'checked must be true or false';
+  if (body.book != null && (typeof body.book !== 'string' || body.book.trim().length > 100)) {
+    return 'book must be text (max 100 characters)';
+  }
+  if (body.page != null && (typeof body.page !== 'string' || body.page.trim().length > 30)) {
+    return 'page must be text (max 30 characters)';
+  }
   for (const ing of ingredients) {
     if (!ing || typeof ing.name !== 'string' || !ing.name.trim()) {
       return 'Every ingredient needs a name';
@@ -226,6 +233,7 @@ app.use('/api/lists', listsRouter);
 app.use('/api', shopRouter);
 app.use('/api', basicsRouter);
 app.use('/api', itemPhotosRouter);
+app.use('/api', recipePhotosRouter);
 app.use('/api/calendars', calendarsRouter);
 app.use('/api/admin/calendars', adminCalendarsRouter);
 
@@ -239,6 +247,7 @@ app.get('/api/recipes', (req, res) => {
   const ingredients = db
     .prepare('SELECT recipe_id, name FROM ingredients ORDER BY id')
     .all();
+  const dishes = dishThumbs();
   const dislikes = db
     .prepare(`
       SELECT d.recipe_id, u.id AS user_id, u.username
@@ -257,6 +266,7 @@ app.get('/api/recipes', (req, res) => {
         disliked_by: forRecipe.map((d) => d.username),
         disliked_by_ids: forRecipe.map((d) => d.user_id),
         disliked_by_me: forRecipe.some((d) => d.user_id === req.user.id),
+        dish_thumb: dishes.get(r.id) ?? null,
       };
     })
   );
@@ -295,7 +305,7 @@ app.get('/api/recipes/random', (req, res) => {
     .get(maxTime, maxDifficulty, ...eaters);
 
   if (!recipe) return res.status(404).json({ error: 'No matching recipe' });
-  res.json({ ...publicRecipe(recipe), ingredients: getIngredients(recipe.id) });
+  res.json({ ...publicRecipe(recipe), ingredients: getIngredients(recipe.id), photos: recipePhotos(recipe.id) });
 });
 
 // Flag / unflag "I don't like this" for the logged-in user
@@ -337,23 +347,26 @@ app.get('/api/recipes/:id', (req, res) => {
     .get(Number(req.params.id));
 
   if (!recipe) return res.status(404).json({ error: 'Recipe not found' });
-  res.json({ ...publicRecipe(recipe), ingredients: getIngredients(recipe.id) });
+  res.json({ ...publicRecipe(recipe), ingredients: getIngredients(recipe.id), photos: recipePhotos(recipe.id) });
 });
 
 app.post('/api/recipes', (req, res) => {
   const error = validateRecipe(req.body ?? {});
   if (error) return res.status(400).json({ error });
 
-  const { name, time_range, difficulty, ingredients = [], notes, checked = false } = req.body;
+  const { name, time_range, difficulty, ingredients = [], notes, checked = false, book, page } = req.body;
 
   try {
     const id = transaction(() => {
       const result = db
         .prepare(`
-          INSERT INTO recipes (name, time_range, difficulty, notes, checked, created_by)
-          VALUES (?, ?, ?, ?, ?, ?)
+          INSERT INTO recipes (name, time_range, difficulty, notes, checked, book, page, created_by)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         `)
-        .run(name.trim(), time_range, difficulty, notes?.trim() || null, checked ? 1 : 0, req.user.id);
+        .run(
+          name.trim(), time_range, difficulty, notes?.trim() || null, checked ? 1 : 0,
+          book?.trim() || null, page?.trim() || null, req.user.id
+        );
       const recipeId = Number(result.lastInsertRowid);
       saveIngredients(recipeId, ingredients);
       return recipeId;
@@ -372,14 +385,16 @@ app.put('/api/recipes/:id', (req, res) => {
   const exists = db.prepare('SELECT id FROM recipes WHERE id = ?').get(id);
   if (!exists) return res.status(404).json({ error: 'Recipe not found' });
 
-  const { name, time_range, difficulty, ingredients = [], notes, checked } = req.body;
+  const { name, time_range, difficulty, ingredients = [], notes, checked, book, page } = req.body;
 
   try {
     transaction(() => {
       db.prepare('UPDATE recipes SET name = ?, time_range = ?, difficulty = ? WHERE id = ?')
         .run(name.trim(), time_range, difficulty, id);
-      // Both optional: left out = keep what's there
+      // All optional: left out = keep what's there
       if (notes !== undefined) db.prepare('UPDATE recipes SET notes = ? WHERE id = ?').run(notes?.trim() || null, id);
+      if (book !== undefined) db.prepare('UPDATE recipes SET book = ? WHERE id = ?').run(book?.trim() || null, id);
+      if (page !== undefined) db.prepare('UPDATE recipes SET page = ? WHERE id = ?').run(page?.trim() || null, id);
       if (checked !== undefined) db.prepare('UPDATE recipes SET checked = ? WHERE id = ?').run(checked ? 1 : 0, id);
       db.prepare('DELETE FROM ingredients WHERE recipe_id = ?').run(id);
       saveIngredients(id, ingredients);
@@ -391,11 +406,12 @@ app.put('/api/recipes/:id', (req, res) => {
 });
 
 app.delete('/api/recipes/:id', (req, res) => {
-  const result = db
-    .prepare('DELETE FROM recipes WHERE id = ?')
-    .run(Number(req.params.id));
+  const id = Number(req.params.id);
+  const files = recipePhotoFiles(id);
+  const result = db.prepare('DELETE FROM recipes WHERE id = ?').run(id);
 
   if (result.changes === 0) return res.status(404).json({ error: 'Recipe not found' });
+  removeFiles(files);
   res.status(204).end();
 });
 

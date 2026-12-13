@@ -4,9 +4,13 @@
   import { BASE_SERVINGS, PRESET_SERVINGS, suggestedAmount } from '../../../shared/scale.js';
   import { categoryName } from './categories.js';
   import { features } from './features.svelte.js';
+  import PhotoSlot from './PhotoSlot.svelte';
+  import PhotoViewer from './PhotoViewer.svelte';
+  import { uploadPhoto } from './photos.js';
 
-  // Props: what the parent component passes in
-  let { recipe = null, onsaved = () => {}, oncancel = null } = $props();
+  // Props: what the parent component passes in.
+  // onedit(id): open a just created recipe for editing (to add photos)
+  let { recipe = null, onsaved = () => {}, oncancel = null, onedit = null } = $props();
 
   const isEdit = recipe !== null;
 
@@ -14,6 +18,17 @@
   let timeRange = $state(recipe?.time_range ?? 3);
   let difficulty = $state(recipe?.difficulty ?? 1);
   let notes = $state(recipe?.notes ?? '');
+  let book = $state(recipe?.book ?? '');
+  let page = $state(recipe?.page ?? '');
+  // Photos are saved right away (they need the recipe's id), not with the Save button
+  const MAX_PAGES = 4;
+  let photos = $state(recipe?.photos ?? { dish: null, pages: [] });
+  let photoError = $state('');
+  let pageBusy = $state(false);
+  // { photos, start } while the full-screen viewer is open
+  let viewer = $state(null);
+  // Id of the recipe saved last (new recipes), for "add photos"
+  let savedId = $state(null);
   let checked = $state(recipe?.checked ?? false);
   // amount = for 4 people. amount_6 / amount_8 are only filled when typed by hand,
   // otherwise they're calculated (shown greyed out as a suggestion).
@@ -104,12 +119,15 @@
           time_range: timeRange,
           difficulty,
           notes: notes.trim() || null,
+          book: book.trim() || null,
+          page: page.trim() || null,
           // Left out when the feature is off, so the stored value isn't touched
           ...(features.recipeChecks && { checked }),
           ingredients: cleaned,
         }),
       });
       if (!res.ok) throw new Error(t('common.saveFailed'));
+      const saved = await res.json();
 
       if (isEdit) {
         onsaved();
@@ -117,10 +135,13 @@
       }
 
       message = t('recipeForm.saved', { name: name.trim() });
+      savedId = saved.id;
       name = '';
       timeRange = 3;
       difficulty = 1;
       notes = '';
+      book = '';
+      page = '';
       checked = false;
       ingredients = [emptyIngredient()];
       tagging = null;
@@ -131,6 +152,57 @@
       error = e.message;
     } finally {
       saving = false;
+    }
+  }
+
+  // ---------- Photos ----------
+
+  async function photoRequest(url, options) {
+    const res = await fetch(url, options);
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error);
+    photos = data;
+  }
+
+  async function uploadDish(file) {
+    photos = await uploadPhoto(`/api/recipes/${recipe.id}/photos?kind=dish`, file);
+  }
+
+  async function addPage(event) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = '';
+    if (!file) return;
+    pageBusy = true;
+    photoError = '';
+    try {
+      photos = await uploadPhoto(`/api/recipes/${recipe.id}/photos?kind=page`, file);
+    } catch {
+      photoError = t('photo.uploadFailed');
+    } finally {
+      pageBusy = false;
+    }
+  }
+
+  async function removePage(photo) {
+    if (!confirm(t('photo.confirmDelete'))) return;
+    photoError = '';
+    try {
+      await photoRequest(`/api/recipe-photos/${photo.id}`, { method: 'DELETE' });
+    } catch {
+      photoError = t('photo.deleteFailed');
+    }
+  }
+
+  async function movePage(photo, direction) {
+    photoError = '';
+    try {
+      await photoRequest(`/api/recipe-photos/${photo.id}/move`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ direction }),
+      });
+    } catch {
+      photoError = t('common.notSaved');
     }
   }
 </script>
@@ -257,6 +329,57 @@
       <textarea id="notes" bind:value={notes} maxlength="2000" placeholder={t('recipeForm.notesPlaceholder')}></textarea>
     </div>
 
+    <div class="field source">
+      <div>
+        <label class="label" for="book">{t('recipeForm.book')}</label>
+        <input id="book" type="text" bind:value={book} maxlength="100" placeholder={t('recipeForm.bookPlaceholder')} />
+      </div>
+      <div class="page-field">
+        <label class="label" for="page">{t('recipeForm.page')}</label>
+        <input id="page" type="text" bind:value={page} maxlength="30" placeholder={t('recipeForm.pagePlaceholder')} />
+      </div>
+    </div>
+
+    {#if isEdit}
+      <div class="field">
+        <span class="label">{t('recipeForm.photos')}</span>
+        <div class="dish">
+          <PhotoSlot
+            label={t('recipeForm.dishPhoto')}
+            photo={photos.dish}
+            upload={uploadDish}
+            remove={() => photoRequest(`/api/recipe-photos/${photos.dish.id}`, { method: 'DELETE' })}
+            onview={() => (viewer = { photos: [photos.dish], start: 0 })}
+          />
+        </div>
+
+        <span class="sublabel">{t('recipeForm.bookPages', { n: photos.pages.length, max: MAX_PAGES })}</span>
+        <div class="pages">
+          {#each photos.pages as photo, i (photo.id)}
+            <div class="page-photo">
+              <button type="button" class="thumb" onclick={() => (viewer = { photos: photos.pages, start: i })}>
+                <img src={photo.thumb_url} alt={t('recipeForm.pageN', { n: i + 1 })} loading="lazy" />
+              </button>
+              <div class="page-actions">
+                <button type="button" onclick={() => movePage(photo, -1)} disabled={i === 0} aria-label={t('recipeForm.moveUp')}>◀</button>
+                <button type="button" onclick={() => removePage(photo)} aria-label={t('photo.delete')}>🗑️</button>
+                <button type="button" onclick={() => movePage(photo, 1)} disabled={i === photos.pages.length - 1} aria-label={t('recipeForm.moveDown')}>▶</button>
+              </div>
+            </div>
+          {/each}
+          {#if photos.pages.length < MAX_PAGES}
+            <label class="add-page" class:busy={pageBusy}>
+              {pageBusy ? t('photo.uploading') : t('photo.add')}
+              <input type="file" accept="image/*" onchange={addPage} disabled={pageBusy} hidden />
+            </label>
+          {/if}
+        </div>
+        {#if photoError}<p class="error">{photoError}</p>{/if}
+      </div>
+    {:else}
+      <p class="hint photo-hint">{t('recipeForm.photosAfterSave')}</p>
+    {/if}
+
     {#if features.recipeChecks}
       <label class="field check">
         <input type="checkbox" bind:checked />
@@ -274,9 +397,18 @@
     </div>
 
     {#if error}<p class="error">{error}</p>{/if}
-    {#if message}<p class="success">{message}</p>{/if}
+    {#if message}
+      <p class="success">{message}</p>
+      {#if savedId && onedit}
+        <button type="button" class="add-photos" onclick={() => onedit(savedId)}>{t('recipeForm.addPhotos')}</button>
+      {/if}
+    {/if}
   </form>
 </div>
+
+{#if viewer}
+  <PhotoViewer photos={viewer.photos} start={viewer.start} onclose={() => (viewer = null)} />
+{/if}
 
 <style>
   h1 {
@@ -293,6 +425,86 @@
   }
 
   .field { margin-bottom: 24px; }
+
+  .source {
+    display: flex;
+    gap: 12px;
+  }
+  .source > div { flex: 1; min-width: 0; }
+  .source .page-field { flex: 0 0 34%; }
+  .source input { width: 100%; }
+
+  .sublabel {
+    display: block;
+    margin: 16px 0 8px;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
+  .dish { max-width: 50%; }
+  .pages {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+    gap: 12px;
+  }
+  .page-photo {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .page-photo .thumb {
+    padding: 0;
+    border: none;
+    border-radius: 12px;
+    overflow: hidden;
+    aspect-ratio: 3 / 4;
+    cursor: zoom-in;
+    background: var(--tag);
+  }
+  .page-photo img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .page-actions {
+    display: flex;
+    gap: 4px;
+  }
+  .page-actions button {
+    flex: 1;
+    min-height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: var(--tag);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .page-actions button:disabled { opacity: 0.35; cursor: default; }
+  .add-page {
+    aspect-ratio: 3 / 4;
+    display: grid;
+    place-items: center;
+    text-align: center;
+    padding: 8px;
+    border: 2px dashed var(--tag);
+    border-radius: 12px;
+    cursor: pointer;
+  }
+  .add-page:hover { border-color: var(--accent); }
+  .add-page.busy { color: var(--muted); cursor: wait; }
+  .photo-hint { margin: -8px 0 24px; }
+  .add-photos {
+    display: block;
+    margin: 8px auto 0;
+    min-height: 48px;
+    padding: 0 20px;
+    border: 2px solid var(--accent);
+    border-radius: 999px;
+    background: none;
+    color: var(--accent);
+    font: inherit;
+    cursor: pointer;
+  }
 
   .hint {
     font-size: 0.9rem;

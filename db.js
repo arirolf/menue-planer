@@ -422,3 +422,26 @@ db.exec(`
     UNIQUE (household_id, item_key, side)
   );
 `);
+
+// ---------- Recipe source + photos ----------
+// book / page: where the recipe comes from ("S. 112–113" is fine, so page is text)
+{
+  const recipeColumns = db.prepare('PRAGMA table_info(recipes)').all().map((c) => c.name);
+  if (!recipeColumns.includes('book')) db.exec('ALTER TABLE recipes ADD COLUMN book TEXT');
+  if (!recipeColumns.includes('page')) db.exec('ALTER TABLE recipes ADD COLUMN page TEXT');
+}
+// Up to 4 photos of the cookbook pages (kind 'page', ordered by position) and one photo
+// of the finished dish (kind 'dish'). Recipes are global, so everyone logged in sees them.
+db.exec(`
+  CREATE TABLE IF NOT EXISTS recipe_photos (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    recipe_id   INTEGER NOT NULL REFERENCES recipes(id) ON DELETE CASCADE,
+    kind        TEXT NOT NULL CHECK (kind IN ('page', 'dish')),
+    position    INTEGER NOT NULL DEFAULT 0,
+    file        TEXT NOT NULL,
+    thumb_file  TEXT NOT NULL,
+    created_by  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at  TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+  );
+  CREATE INDEX IF NOT EXISTS recipe_photos_recipe ON recipe_photos (recipe_id);
+`);
