@@ -7,6 +7,7 @@
   import ScannerSheet from './ScannerSheet.svelte';
   import ItemSheet from './ItemSheet.svelte';
   import { longpress } from './longpress.js';
+  import { normalizeItemName } from '../../../shared/names.js';
   let { id, currentUser, onback } = $props();
 
   let list = $state(null);
@@ -78,6 +79,27 @@
     return households.find((h) => h.id === pickedHousehold)?.id ?? households[0].id;
   });
   let showHouseholdPicker = $derived(Boolean(list && !list.household_id && households?.length > 1));
+
+  // Item photos of that household, by normalized item name: { "deo": { front, back } }
+  let itemPhotos = $state({});
+  function photosOf(item) {
+    const photos = itemPhotos[normalizeItemName(item.name)];
+    return photos?.front || photos?.back ? photos : null;
+  }
+
+  $effect(() => {
+    const householdId = basicsHousehold;
+    itemPhotos = {};
+    if (!householdId) return;
+    let stale = false;
+    fetch(`/api/households/${householdId}/item-photos`)
+      .then((res) => (res.ok ? res.json() : {}))
+      .then((data) => {
+        if (!stale) itemPhotos = data;
+      })
+      .catch(() => {});
+    return () => (stale = true);
+  });
 
   function readPicked() {
     try {
@@ -505,8 +527,9 @@
                     {#if item.quantity > 1}<span class="count">{item.quantity}×</span>{/if}
                     {#if item.amount}<span class="qty">{item.amount}</span>{/if}
                     {item.name}
+                    {#if photosOf(item)}<span class="has-photos" title={t('item.hasPhotos')}>📷</span>{/if}
                     {@render source(item)}
-                {#if item.note}<span class="item-note">{item.note}</span>{/if}
+                    {#if item.note}<span class="item-note">{item.note}</span>{/if}
                   </span>
                   <button
                     class="mini"
@@ -561,8 +584,9 @@
               <button class="check on" onclick={() => toggle(item)} aria-label={t('list.uncheck')}>✓</button>
               <span class="text">
                 {#if item.quantity > 1}<span class="count">{item.quantity}×</span>{/if}
-                    {#if item.amount}<span class="qty">{item.amount}</span>{/if}
+                {#if item.amount}<span class="qty">{item.amount}</span>{/if}
                 {item.name}
+                {#if photosOf(item)}<span class="has-photos" title={t('item.hasPhotos')}>📷</span>{/if}
                 {@render source(item)}
                 {#if item.note}<span class="item-note">{item.note}</span>{/if}
               </span>
@@ -579,6 +603,9 @@
   <ItemSheet
     listId={id}
     item={itemSheet}
+    householdId={basicsHousehold}
+    photos={photosOf(itemSheet)}
+    onphotos={(key, photos) => (itemPhotos = { ...itemPhotos, [key]: photos })}
     onclose={() => (itemSheet = null)}
     onsaved={(changes) => {
       Object.assign(itemSheet, changes);
@@ -761,6 +788,12 @@
     user-select: none;
     -webkit-user-select: none;
     -webkit-touch-callout: none;
+  }
+
+  .has-photos {
+    margin-left: 4px;
+    font-size: 0.75rem;
+    opacity: 0.6;
   }
 
   .item-note {

@@ -7,9 +7,10 @@ import { db, transaction } from './db.js';
 import listsRouter, { validUserIds } from './lists.js';
 import shopRouter, { nameKey, setTag, tagMap } from './shop.js';
 import basicsRouter from './basics.js';
+import itemPhotosRouter, { householdPhotoFiles } from './itemPhotos.js';
 import calendarsRouter, { adminRouter as adminCalendarsRouter } from './calendars.js';
 import { PRESET_SERVINGS } from './shared/scale.js';
-import { sweepOrphans } from './uploads.js';
+import { sweepOrphans, removeFiles } from './uploads.js';
 import {
   checkLogin,
   getSessionUser,
@@ -224,6 +225,7 @@ app.get('/api/users', (req, res) => {
 app.use('/api/lists', listsRouter);
 app.use('/api', shopRouter);
 app.use('/api', basicsRouter);
+app.use('/api', itemPhotosRouter);
 app.use('/api/calendars', calendarsRouter);
 app.use('/api/admin/calendars', adminCalendarsRouter);
 
@@ -501,8 +503,11 @@ app.patch('/api/admin/households/:id', requireAdmin, (req, res) => {
 });
 
 app.delete('/api/admin/households/:id', requireAdmin, (req, res) => {
-  const r = db.prepare('DELETE FROM households WHERE id = ?').run(Number(req.params.id));
+  const id = Number(req.params.id);
+  const files = householdPhotoFiles(id);
+  const r = db.prepare('DELETE FROM households WHERE id = ?').run(id);
   if (r.changes === 0) return res.status(404).json({ error: 'Household not found' });
+  removeFiles(files);
   res.status(204).end();
 });
 

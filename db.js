@@ -404,3 +404,21 @@ if (!hadRecipeAdds) {
     }
   });
 }
+
+// ---------- Item photos ----------
+// Up to two photos (front + back) per item name and household, e.g. "which deodorant exactly".
+// item_key is normalizeItemName() from shared/names.js; files live in UPLOAD_DIR.
+// AUTOINCREMENT: ids are never reused, so a photo URL always shows the same image (cached forever).
+db.exec(`
+  CREATE TABLE IF NOT EXISTS item_photos (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    household_id  INTEGER NOT NULL REFERENCES households(id) ON DELETE CASCADE,
+    item_key      TEXT NOT NULL,
+    side          TEXT NOT NULL CHECK (side IN ('front', 'back')),
+    file          TEXT NOT NULL,
+    thumb_file    TEXT NOT NULL,
+    created_by    INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    created_at    TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE (household_id, item_key, side)
+  );
+`);

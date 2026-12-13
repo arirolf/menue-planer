@@ -42,7 +42,7 @@
 <svelte:window {onkeydown} />
 
 <div class="viewer" role="dialog" aria-modal="true" transition:fade={{ duration: 150 }}>
-  <div class="stage" class:zoomed {ontouchstart} {ontouchend}>
+  <div class="stage" class:zoomed role="presentation" {ontouchstart} {ontouchend}>
     {#key photo.url}
       <!-- svelte-ignore a11y_click_events_have_key_events, a11y_no_noninteractive_element_interactions -->
       <img

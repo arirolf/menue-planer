@@ -438,6 +438,14 @@ export default {
   'item.count': { de: 'Anzahl', en: 'Count' },
   'item.note': { de: 'Notiz', en: 'Note' },
   'item.notePlaceholder': { de: 'z.B. die grosse Packung', en: 'e.g. the big pack' },
+  'item.photos': { de: 'Fotos', en: 'Photos' },
+  'item.front': { de: 'Vorne', en: 'Front' },
+  'item.back': { de: 'Hinten', en: 'Back' },
+  'item.photosHint': {
+    de: 'Die Fotos gelten für „{name}" im ganzen Haushalt und erscheinen wieder, wenn du es später nochmal hinzufügst.',
+    en: 'The photos are kept for "{name}" in the whole household and come back whenever it\'s added again.',
+  },
+  'item.hasPhotos': { de: 'Hat Fotos', en: 'Has photos' },
   'stepper.less': { de: 'Weniger', en: 'Less' },
   'stepper.more': { de: 'Mehr', en: 'More' },
 
