@@ -1,6 +1,7 @@
 <script>
   import { TIME_LABELS, effortLabel } from './constants.js';
   import RecipeForm from './RecipeForm.svelte';
+  import { openRecipe } from './recipeView.svelte.js';
   import { t } from './i18n.svelte.js';
   import { features } from './features.svelte.js';
 
@@ -116,7 +117,7 @@
       <ul class="list">
         {#each filtered as r (r.id)}
           <li class="item">
-            <button class="info" onclick={() => edit(r.id)}>
+            <button class="info" onclick={() => openRecipe({ id: r.id, onchange: () => load(true) })}>
               <span class="name">{r.name}</span>
               <span class="meta">⏱️ {TIME_LABELS[r.time_range]} · {effortLabel(r.difficulty)}</span>
               {#if r.notes}<span class="meta notes">📖 {r.notes}</span>{/if}
@@ -134,6 +135,7 @@
             >
               👎
             </button>
+            <button class="edit" onclick={() => edit(r.id)} aria-label={t('common.edit')} title={t('common.edit')}>✏️</button>
             <button class="delete" onclick={() => remove(r)} aria-label={t('common.delete')}>🗑️</button>
           </li>
         {/each}
@@ -233,6 +235,7 @@
   }
 
   .dislike,
+  .edit,
   .delete {
     width: 52px;
     border: none;
@@ -254,6 +257,9 @@
     filter: none;
     background: color-mix(in srgb, var(--error) 15%, transparent);
   }
+
+  .edit { opacity: 0.6; }
+  .edit:hover { opacity: 1; background: var(--tag); }
 
   .delete { opacity: 0.5; }
 

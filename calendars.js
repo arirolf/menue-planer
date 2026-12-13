@@ -233,6 +233,17 @@ router.put('/:id/meals/:mealId', loadCalendar, (req, res) => {
   res.json({ ok: true });
 });
 
+// Only the number of people (from the recipe view), the rest of the meal stays
+router.put('/:id/meals/:mealId/servings', loadCalendar, (req, res) => {
+  const servings = req.body?.servings;
+  if (!isValidServings(servings)) return res.status(400).json({ error: 'servings must be a whole number from 1 to 99' });
+  const r = db
+    .prepare('UPDATE meal_plans SET servings = ? WHERE id = ? AND calendar_id = ?')
+    .run(servings, Number(req.params.mealId), req.calendar.id);
+  if (r.changes === 0) return res.status(404).json({ error: 'Meal not found' });
+  res.json({ ok: true });
+});
+
 router.delete('/:id/meals/:mealId', loadCalendar, (req, res) => {
   const r = db
     .prepare('DELETE FROM meal_plans WHERE id = ? AND calendar_id = ?')

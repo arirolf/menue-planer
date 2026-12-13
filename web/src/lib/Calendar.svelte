@@ -2,6 +2,7 @@
   import MealEditor from './MealEditor.svelte';
   import TripEditor from './TripEditor.svelte';
   import ListUpdateSheet from './ListUpdateSheet.svelte';
+  import { openRecipe } from './recipeView.svelte.js';
   import { t, i18n } from './i18n.svelte.js';
   import {
     weekdays,
@@ -275,7 +276,8 @@
         </button>
       {:else}
         {#each slotMeals as meal, i (meal.id)}
-          <button class="slot" class:second={i > 0} onclick={() => openMeal(iso, slot, meal)}>
+          <div class="slot-wrap" class:second={i > 0}>
+          <button class="slot" onclick={() => openMeal(iso, slot, meal)}>
             <span class="slot-label">{i === 0 ? slotLabel(slot) : ''}</span>
             <span class="slot-body">
               {#if meal.title}
@@ -287,6 +289,17 @@
               {#each (meal.note ?? '').split('\n').filter(Boolean) as line}<span class="meal-note">💬 {line}</span>{/each}
             </span>
           </button>
+          {#if meal.recipe_id}
+            <button
+              class="view-recipe"
+              onclick={() => openRecipe({ id: meal.recipe_id, meal, calendarId, onchange: reload })}
+              aria-label={t('view.open')}
+              title={t('view.open')}
+            >
+              📖
+            </button>
+          {/if}
+          </div>
         {/each}
         {#if slotMeals.length < MEALS_PER_SLOT}
           <button class="slot-more" onclick={() => openMeal(iso, slot, null)}>{t('cal.planSecond')}</button>
@@ -652,8 +665,32 @@
 
   .slot-add { color: var(--muted); }
 
+  /* A planned meal: the slot (opens the editor) plus 📖 (opens the recipe) */
+  .slot-wrap {
+    display: flex;
+    margin-bottom: 8px;
+    border-radius: 14px;
+    background: var(--tag);
+    overflow: hidden;
+  }
+  .slot-wrap .slot {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    background: none;
+  }
+  .view-recipe {
+    flex: 0 0 52px;
+    border: none;
+    border-left: 1px solid color-mix(in srgb, var(--text) 8%, transparent);
+    background: none;
+    font-size: 1.15rem;
+    cursor: pointer;
+  }
+  .view-recipe:hover { background: color-mix(in srgb, var(--text) 6%, transparent); }
+
   /* Second menu in the same slot sits right under the first */
-  .slot.second { margin-top: -4px; }
+  .slot-wrap.second { margin-top: -4px; }
 
   .slot-more {
     display: block;

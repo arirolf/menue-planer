@@ -12,6 +12,13 @@ export default {
   'tab.shopping': { de: 'Einkauf', en: 'Shopping' },
   'tab.admin': { de: 'Admin', en: 'Admin' },
 
+  // ---------- Recipe view ----------
+  'view.open': { de: '📖 Rezept ansehen', en: '📖 View recipe' },
+  'view.page': { de: 'S. {page}', en: 'p. {page}' },
+  'view.bookPages': { de: '📕 Buchseiten', en: '📕 Book pages' },
+  'view.saveForMeal': { de: 'Für diese Mahlzeit speichern ({n} Personen)', en: 'Save for this meal ({n} people)' },
+  'view.mealSaved': { de: '✓ Mahlzeit jetzt für {n} Personen', en: '✓ Meal now for {n} people' },
+
   // ---------- Photos ----------
   'photo.previous': { de: 'Vorheriges Foto', en: 'Previous photo' },
   'photo.next': { de: 'Nächstes Foto', en: 'Next photo' },

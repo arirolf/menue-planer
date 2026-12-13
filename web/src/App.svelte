@@ -11,6 +11,8 @@
   import { t, setLanguage } from './lib/i18n.svelte.js';
   import { applyColors } from './lib/theme.js';
   import { features } from './lib/features.svelte.js';
+  import RecipeView from './lib/RecipeView.svelte';
+  import { recipeView, closeRecipe } from './lib/recipeView.svelte.js';
 
   let user = $state(null);
   let checking = $state(true);
@@ -90,6 +92,12 @@
       <AdminCalendars />
     {/if}
   </main>
+
+  {#if recipeView.current}
+    {#key recipeView.current}
+      <RecipeView {...recipeView.current} onclose={closeRecipe} />
+    {/key}
+  {/if}
 
   <nav class="tabbar">
     {#each tabs as tab}

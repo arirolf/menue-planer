@@ -6,6 +6,7 @@
   import { BASE_SERVINGS, amountFor, amountStep, stepAmount } from '../../../shared/scale.js';
   import ServingsPicker from './ServingsPicker.svelte';
   import { features } from './features.svelte.js';
+  import { openRecipe } from './recipeView.svelte.js';
 
   let { recipeId, calendars = [], lists = [], onclose, onreroll = null, onchecked = null } = $props();
 
@@ -202,6 +203,10 @@
       <p class="notes">📖 {recipe.notes}</p>
     {/if}
 
+    <button class="view-btn" onclick={() => openRecipe({ id: recipe.id, servings, onchange: () => load(recipe.id) })}>
+      {t('view.open')}
+    </button>
+
     {#if recipe.ingredients.length > 0}
       <ServingsPicker bind:servings />
       <span class="label">{t('servings.ingredientsFor', { n: servings })}</span>
@@ -318,6 +323,21 @@
 </div>
 
 <style>
+  .view-btn {
+    display: block;
+    width: 100%;
+    min-height: 48px;
+    margin: 0 0 16px;
+    border: 2px solid var(--tag);
+    border-radius: 14px;
+    background: none;
+    color: var(--text);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .view-btn:hover { border-color: var(--accent); }
+
   .anyway {
     display: block;
     margin: 4px auto 0;
