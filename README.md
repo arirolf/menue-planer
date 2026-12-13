@@ -9,9 +9,14 @@ gemeinsamer Kalender und Einkaufslisten. Oberfläche auf Deutsch und Englisch.*
 
 ## Features
 
-- **Recipes** with ingredients, cooking time, effort and notes (e.g. the cookbook page).
-  Amounts scale automatically for 4, 6, 8 or any number of people, and you can type
-  exact amounts by hand.
+- **Recipes** with ingredients, cooking time, effort, notes and the cookbook source (book
+  and page). Amounts scale automatically for 4, 6, 8 or any number of people, and you can
+  type exact amounts by hand.
+- **Recipe photos**: up to four photos of the cookbook pages (zoomable, so the original is
+  always one tap away) and one photo of the finished dish, which then shows behind the
+  recipe on the plan screen, in the recipe list and in the calendar. A full-screen recipe
+  view opens from the recipe list, the plan screen and the 📖 next to a planned meal,
+  scaled to the number of people of that meal.
 - **Random picks** filtered by time and effort, and by who is eating (everyone can mark
   dishes they don't like).
 - **Calendar** per household for lunch and dinner, shopping trips and notes, with a
@@ -21,8 +26,9 @@ gemeinsamer Kalender und Einkaufslisten. Oberfläche auf Deutsch und Englisch.*
   them, and tap 🏠 on what you already have at home. "Update shopping list" in the calendar
   adds every planned meal of a date range you pick (from today on, past meals are skipped), and each meal only once: pressing it
   again, or after the items were checked off and cleared, adds nothing twice, and it never
-  changes items already on the list. Long-press an item to change its count or add a note
-  ("the big pack").
+  changes items already on the list. Long-press an item to change its count, add a note
+  ("the big pack") or take a front and back photo ("which deodorant exactly"). Photos are
+  remembered per item name in the household and come back whenever the item is added again.
 - **Sorted like your store**: tag items with a category (vegetables, fruit, meat,
   cheese & dairy, bread, drinks, or your own) and the list groups them in the order you walk through
   the store. Save a different order per store, filter by category, and pin items to
@@ -63,7 +69,7 @@ Open the app, log in, and use the **Admin** tab to:
 2. create a household and add its members (this also creates its shared shopping list),
 3. create a calendar for the household.
 
-All data is stored in one SQLite file, `./data/menu.db`.
+All data is stored in `./data`: the SQLite database `menu.db` and the photos in `uploads/`.
 
 ### Opening the app
 
@@ -89,6 +95,7 @@ Set these under `environment:` in `docker-compose.yml`:
 | `ADMIN_USERNAME` | `admin` | Name of the admin created on the very first start |
 | `ADMIN_PASSWORD` | random | Password for that admin (otherwise one is generated and printed in the logs) |
 | `PORT` | `4100` | Port inside the container |
+| `UPLOAD_DIR` | `/data/uploads` | Where photos are stored (`./uploads` outside Docker). Photos are resized on the phone before uploading |
 | `RECIPE_CHECKS` | off | `1` flags recipes nobody has checked yet ⚠️ (set it in a `.env` file next to `docker-compose.yml`) |
 | `TZ` | `Europe/Zurich` | Time zone the server uses for "today" (e.g. past meals aren't added to the shopping list). Set it in a `.env` file next to `docker-compose.yml` |
 | `TRUST_PROXY` | private networks | Which reverse proxies to trust, in [Express format](https://expressjs.com/en/guide/behind-proxies.html) |
@@ -102,9 +109,9 @@ Set these under `environment:` in `docker-compose.yml`:
 git pull
 docker compose up -d --build
 
-# Backup: copy the database file (best while the app is stopped)
+# Backup: copy the database and the photos (best while the app is stopped)
 docker compose stop
-cp data/menu.db menu-backup-$(date +%F).db
+tar czf menu-backup-$(date +%F).tar.gz data/menu.db data/uploads
 docker compose start
 
 # Forgot the admin password? Set a new one:
@@ -130,6 +137,7 @@ npm run dev                     # app on http://localhost:4101, proxies /api to 
 ```
 
 `npm run build` in `web/` creates `web/dist`, which `server.js` serves directly.
+`npm test` in the repo root runs the tests for amount scaling.
 See [`CLAUDE.md`](CLAUDE.md) for how the code is organized.
 
 ## Status and AI notice
