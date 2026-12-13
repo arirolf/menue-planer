@@ -6,7 +6,7 @@ set -e
 if [ "$(id -u)" = "0" ]; then
   dir="$(dirname "$DB_PATH")"
   mkdir -p "$dir"
-  find "$dir" -maxdepth 1 \( -path "$dir" -o -name "$(basename "$DB_PATH")*" \) ! -user node -exec chown node:node {} +
+  find "$dir" -maxdepth 1 \( -path "$dir" -o -name "$(basename "$DB_PATH")*" -o -path "$dir/uploads" \) ! -user node -exec chown node:node {} +
   exec su-exec node "$@"
 fi
 

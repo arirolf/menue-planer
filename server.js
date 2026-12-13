@@ -9,6 +9,7 @@ import shopRouter, { nameKey, setTag, tagMap } from './shop.js';
 import basicsRouter from './basics.js';
 import calendarsRouter, { adminRouter as adminCalendarsRouter } from './calendars.js';
 import { PRESET_SERVINGS } from './shared/scale.js';
+import { sweepOrphans } from './uploads.js';
 import {
   checkLogin,
   getSessionUser,
@@ -25,6 +26,7 @@ import {
 } from './auth.js';
 
 cleanupSessions();
+sweepOrphans();
 
 const app = express();
 // Behind a reverse proxy (Caddy, Nginx, Cloudflare Tunnel …) on the same machine

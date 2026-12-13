@@ -12,6 +12,7 @@ FROM node:26-alpine
 WORKDIR /app
 ENV NODE_ENV=production
 ENV DB_PATH=/data/menu.db
+ENV UPLOAD_DIR=/data/uploads
 
 # su-exec: the start script fixes /data permissions as root, then drops to "node"
 RUN apk add --no-cache su-exec

@@ -12,6 +12,17 @@ export default {
   'tab.shopping': { de: 'Einkauf', en: 'Shopping' },
   'tab.admin': { de: 'Admin', en: 'Admin' },
 
+  // ---------- Photos ----------
+  'photo.previous': { de: 'Vorheriges Foto', en: 'Previous photo' },
+  'photo.next': { de: 'Nächstes Foto', en: 'Next photo' },
+  'photo.add': { de: '📷 Foto hinzufügen', en: '📷 Add photo' },
+  'photo.replace': { de: 'Ersetzen', en: 'Replace' },
+  'photo.delete': { de: 'Foto löschen', en: 'Delete photo' },
+  'photo.confirmDelete': { de: 'Dieses Foto wirklich löschen?', en: 'Really delete this photo?' },
+  'photo.uploading': { de: 'Lade hoch…', en: 'Uploading…' },
+  'photo.uploadFailed': { de: 'Foto konnte nicht hochgeladen werden', en: 'The photo could not be uploaded' },
+  'photo.deleteFailed': { de: 'Foto konnte nicht gelöscht werden', en: 'The photo could not be deleted' },
+
   'common.loading': { de: 'Lade…', en: 'Loading…' },
   'common.save': { de: 'Speichern', en: 'Save' },
   'common.saving': { de: 'Speichere…', en: 'Saving…' },
