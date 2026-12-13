@@ -296,6 +296,8 @@ function readListRange(req, source) {
 //   status 'already' – this meal's ingredients are on the list (claim: an unlinked direct add
 //                      of the same recipe, at most 14 days before the meal, gets linked to it)
 //   status 'new'     – its ingredients get added (stale: tracking row of a recipe the meal had before)
+// servings_changed: 'already', but the ingredients were added for a different number of people
+// (the list is never adjusted, the update sheet just mentions it)
 function planListUpdate(calendarId, listId, from, to) {
   const meals = db
     .prepare(`
@@ -305,24 +307,27 @@ function planListUpdate(calendarId, listId, from, to) {
       ORDER BY m.date, CASE m.slot WHEN 'lunch' THEN 0 ELSE 1 END, m.position
     `)
     .all(calendarId, from, to, todayISO());
-  const tracked = db.prepare('SELECT id, recipe_id FROM list_recipe_adds WHERE list_id = ? AND meal_plan_id = ?');
+  const tracked = db.prepare('SELECT id, recipe_id, servings FROM list_recipe_adds WHERE list_id = ? AND meal_plan_id = ?');
   const unlinked = db.prepare(`
-    SELECT id FROM list_recipe_adds
+    SELECT id, servings FROM list_recipe_adds
     WHERE list_id = ? AND recipe_id = ? AND meal_plan_id IS NULL
       AND created_at >= date(?, '-${ADD_WINDOW_DAYS} days')
     ORDER BY created_at, id
   `);
 
   const claimed = new Set();
+  const changed = (row, meal) => row.servings != null && row.servings !== meal.servings;
   return meals.map((meal) => {
     const row = tracked.get(listId, meal.id);
     // Same recipe as when it was added: done. A changed recipe counts as not added.
-    if (row && row.recipe_id === meal.recipe_id) return { ...meal, status: 'already' };
+    if (row && row.recipe_id === meal.recipe_id) {
+      return { ...meal, status: 'already', servings_changed: changed(row, meal) };
+    }
     const stale = row?.id ?? null;
     const claim = unlinked.all(listId, meal.recipe_id, meal.date).find((r) => !claimed.has(r.id));
     if (claim) {
       claimed.add(claim.id);
-      return { ...meal, status: 'already', claim: claim.id, stale };
+      return { ...meal, status: 'already', claim: claim.id, stale, servings_changed: changed(claim, meal) };
     }
     return { ...meal, status: 'new', stale };
   });
@@ -334,8 +339,9 @@ router.get('/:id/to-list/preview', loadCalendar, (req, res) => {
   if (input.error) return res.status(input.status).json({ error: input.error });
   const meals = planListUpdate(req.calendar.id, input.listId, input.from, input.to);
   res.json({
-    meals: meals.map(({ id, date, slot, position, recipe_id, recipe_name, servings, status }) => ({
+    meals: meals.map(({ id, date, slot, position, recipe_id, recipe_name, servings, status, servings_changed }) => ({
       id, date, slot, position, recipe_id, recipe_name, servings, status,
+      servings_changed: Boolean(servings_changed),
     })),
   });
 });
@@ -381,7 +387,9 @@ router.post('/:id/to-list', loadCalendar, (req, res) => {
         );
         counts.added_items++;
       }
-      recordAdd({ listId: input.listId, recipeId: meal.recipe_id, mealId: meal.id, userId: req.user.id });
+      recordAdd({
+        listId: input.listId, recipeId: meal.recipe_id, mealId: meal.id, userId: req.user.id, servings: meal.servings,
+      });
       counts.added_meals++;
     }
     return counts;

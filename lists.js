@@ -346,7 +346,7 @@ router.post('/:id/from-recipe/:recipeId', loadList, (req, res) => {
   let added = 0;
   transaction(() => {
     const meal = findMealToClaim({ listId: req.list.id, recipeId: recipe.id, userId: req.user.id, date: plannedDate });
-    recordAdd({ listId: req.list.id, recipeId: recipe.id, mealId: meal?.id ?? null, userId: req.user.id });
+    recordAdd({ listId: req.list.id, recipeId: recipe.id, mealId: meal?.id ?? null, userId: req.user.id, servings });
     ingredients.forEach((ing, i) => {
       if (skip.includes(i)) return;
       added++;

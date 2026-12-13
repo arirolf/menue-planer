@@ -54,7 +54,9 @@ export function recentAdd(listId, recipeId) {
   );
 }
 
-export function recordAdd({ listId, recipeId, mealId = null, userId }) {
-  db.prepare('INSERT INTO list_recipe_adds (list_id, recipe_id, meal_plan_id, created_by) VALUES (?, ?, ?, ?)')
-    .run(listId, recipeId, mealId, userId);
+// servings: how many people the added amounts are for
+export function recordAdd({ listId, recipeId, mealId = null, userId, servings = null }) {
+  db.prepare(`
+    INSERT INTO list_recipe_adds (list_id, recipe_id, meal_plan_id, created_by, servings) VALUES (?, ?, ?, ?, ?)
+  `).run(listId, recipeId, mealId, userId, servings);
 }

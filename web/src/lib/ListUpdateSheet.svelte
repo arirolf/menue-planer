@@ -188,6 +188,9 @@
                 <span class="text">
                   <span class="when">{formatShort(m.date)} · {slotLabel(m.slot)}</span>
                   <span class="recipe">{m.recipe_name}</span>
+                  {#if m.servings_changed}
+                    <span class="portions">{t('update.servingsChanged', { n: m.servings })}</span>
+                  {/if}
                 </span>
                 <span class="status">{t('update.statusAlready')}</span>
               </div>
@@ -335,6 +338,10 @@
   }
 
   .recipe { font-weight: 600; }
+  .portions {
+    color: var(--muted);
+    font-size: 0.8rem;
+  }
 
   .status {
     flex-shrink: 0;

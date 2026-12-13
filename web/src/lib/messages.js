@@ -275,6 +275,10 @@ export default {
   'update.today': { de: 'heute', en: 'today' },
   'update.noneSelected': { de: 'Keine Gerichte ausgewählt', en: 'No meals selected' },
   'update.statusAlready': { de: '✓ schon auf der Liste', en: '✓ already on the list' },
+  'update.servingsChanged': {
+    de: '👥 Jetzt für {n} Personen, Liste nicht angepasst',
+    en: '👥 Now for {n} people, list not adjusted',
+  },
   'update.button': { de: 'Liste aktualisieren ({n} neue Gerichte)', en: 'Update list ({n} new meals)' },
   'update.buttonOne': { de: 'Liste aktualisieren (1 neues Gericht)', en: 'Update list (1 new meal)' },
   'update.nothingNew': { de: 'Alles schon auf der Liste', en: 'Everything is already on the list' },

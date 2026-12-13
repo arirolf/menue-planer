@@ -445,3 +445,10 @@ db.exec(`
   );
   CREATE INDEX IF NOT EXISTS recipe_photos_recipe ON recipe_photos (recipe_id);
 `);
+
+// ---------- Servings of a recipe add ----------
+// How many people a recipe add was for, so the list update can point out a meal whose
+// portions changed after its ingredients went onto the list (NULL = unknown, older adds)
+if (!db.prepare('PRAGMA table_info(list_recipe_adds)').all().some((c) => c.name === 'servings')) {
+  db.exec('ALTER TABLE list_recipe_adds ADD COLUMN servings INTEGER');
+}
