@@ -179,12 +179,14 @@
   {#if !recipe}
     <p class="muted">{t('common.loading')}</p>
   {:else}
-    {#if onreroll}<span class="badge">{t('sheet.randomPick')}</span>{/if}
-    <h2>{recipe.name}</h2>
+    <div class="header" class:photo-bg={recipe.photos?.dish} style:--photo={recipe.photos?.dish ? `url("${recipe.photos.dish.thumb_url}")` : null}>
+      {#if onreroll}<span class="badge">{t('sheet.randomPick')}</span>{/if}
+      <h2>{recipe.name}</h2>
 
-    <div class="tags">
-      <span class="tag">⏱️ {TIME_LABELS[recipe.time_range]}</span>
-      <span class="tag">{effortLabel(recipe.difficulty)}</span>
+      <div class="tags">
+        <span class="tag">⏱️ {TIME_LABELS[recipe.time_range]}</span>
+        <span class="tag">{effortLabel(recipe.difficulty)}</span>
+      </div>
     </div>
 
     {#if features.recipeChecks}
@@ -351,6 +353,13 @@
     text-decoration: underline;
     cursor: pointer;
   }
+
+  .header.photo-bg {
+    margin: -8px -8px 20px;
+    padding: 20px 16px 4px;
+    border-radius: 18px;
+  }
+  .header.photo-bg .tags { margin-bottom: 16px; }
 
   .badge {
     display: inline-block;

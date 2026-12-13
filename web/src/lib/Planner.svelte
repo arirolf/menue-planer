@@ -1,6 +1,7 @@
 <script>
   import { slide } from 'svelte/transition';
   import RecipeSheet from './RecipeSheet.svelte';
+  import { lazyPhoto } from './lazyPhoto.js';
   import { TIME_LABELS, SPECIAL, effortLabel } from './constants.js';
   import { t } from './i18n.svelte.js';
   import { features } from './features.svelte.js';
@@ -227,7 +228,7 @@
     <ul class="results">
       {#each filtered as r (r.id)}
         <li>
-          <button class="result" onclick={() => open(r.id)}>
+          <button class="result" class:photo-bg={r.dish_thumb} use:lazyPhoto={r.dish_thumb} onclick={() => open(r.id)}>
             <span class="text">
               <span class="name">{r.name}</span>
               <span class="meta">⏱️ {TIME_LABELS[r.time_range]} · {effortLabel(r.difficulty)}</span>

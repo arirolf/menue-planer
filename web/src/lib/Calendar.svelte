@@ -3,6 +3,7 @@
   import TripEditor from './TripEditor.svelte';
   import ListUpdateSheet from './ListUpdateSheet.svelte';
   import { openRecipe } from './recipeView.svelte.js';
+  import { lazyPhoto } from './lazyPhoto.js';
   import { t, i18n } from './i18n.svelte.js';
   import {
     weekdays,
@@ -276,7 +277,7 @@
         </button>
       {:else}
         {#each slotMeals as meal, i (meal.id)}
-          <div class="slot-wrap" class:second={i > 0}>
+          <div class="slot-wrap" class:second={i > 0} class:photo-bg={meal.dish_thumb} use:lazyPhoto={meal.dish_thumb}>
           <button class="slot" onclick={() => openMeal(iso, slot, meal)}>
             <span class="slot-label">{i === 0 ? slotLabel(slot) : ''}</span>
             <span class="slot-body">

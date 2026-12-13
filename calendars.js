@@ -165,7 +165,9 @@ router.get('/:id/entries', loadCalendar, (req, res) => {
     .prepare(`
       SELECT m.id, m.date, m.slot, m.position, m.recipe_id, m.note, m.servings,
              COALESCE(r.name, m.title) AS title,
-             r.time_range, r.difficulty
+             r.time_range, r.difficulty,
+             (SELECT '/api/recipe-photos/' || p.id || '/thumb' FROM recipe_photos p
+              WHERE p.recipe_id = m.recipe_id AND p.kind = 'dish' LIMIT 1) AS dish_thumb
       FROM meal_plans m
       LEFT JOIN recipes r ON r.id = m.recipe_id
       WHERE m.calendar_id = ? AND m.date BETWEEN ? AND ?

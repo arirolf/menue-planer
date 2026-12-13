@@ -2,6 +2,7 @@
   import { TIME_LABELS, effortLabel } from './constants.js';
   import RecipeForm from './RecipeForm.svelte';
   import { openRecipe } from './recipeView.svelte.js';
+  import { lazyPhoto } from './lazyPhoto.js';
   import { t } from './i18n.svelte.js';
   import { features } from './features.svelte.js';
 
@@ -116,7 +117,7 @@
     {:else}
       <ul class="list">
         {#each filtered as r (r.id)}
-          <li class="item">
+          <li class="item" class:photo-bg={r.dish_thumb} use:lazyPhoto={r.dish_thumb}>
             <button class="info" onclick={() => openRecipe({ id: r.id, onchange: () => load(true) })}>
               <span class="name">{r.name}</span>
               <span class="meta">⏱️ {TIME_LABELS[r.time_range]} · {effortLabel(r.difficulty)}</span>

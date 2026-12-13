@@ -213,3 +213,19 @@ textarea { resize: vertical; min-height: 70px; }
   font: inherit;
   cursor: pointer;
 }
+/* Card with the dish photo behind it (set --photo, see lib/lazyPhoto.js).
+   Same look in light and dark mode: dark fade over the photo, white text. */
+.photo-bg {
+  --text: #fff;
+  --muted: rgba(255, 255, 255, 0.82);
+  --tag: rgba(255, 255, 255, 0.2);
+  color: var(--text);
+  /* !important: the cards' own (scoped, more specific) background must not win */
+  background-color: #3a332d !important;
+  background-image:
+    linear-gradient(to right, rgba(0, 0, 0, 0.78), rgba(0, 0, 0, 0.45)),
+    var(--photo, none) !important;
+  background-size: cover !important;
+  background-position: center !important;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
+}
