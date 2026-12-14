@@ -1,6 +1,7 @@
 import express from 'express';
 import { db, transaction } from './db.js';
 import { nameKey, setTag, tagMap } from './shop.js';
+import { moveItemPhotos } from './itemPhotos.js';
 
 // Basics: a per-household catalogue of things bought regularly (milk, bread …),
 // optionally with a barcode. Every member of the household shares the same Basics.
@@ -155,6 +156,8 @@ router.put('/basics/:id', (req, res) => {
     transaction(() => {
       db.prepare('UPDATE basics SET name = ?, default_amount = ?, barcode = ? WHERE id = ?')
         .run(value.name, value.default_amount, value.barcode, basic.id);
+      // After the update, so the renamed Basic itself no longer counts as using the old name
+      moveItemPhotos(basic.household_id, basic.name, value.name);
       if (value.category_id !== undefined) setTag(value.name, value.category_id);
     });
     res.json({ ok: true });

@@ -90,16 +90,24 @@
   $effect(() => {
     const householdId = basicsHousehold;
     itemPhotos = {};
-    if (!householdId) return;
-    let stale = false;
-    fetch(`/api/households/${householdId}/item-photos`)
-      .then((res) => (res.ok ? res.json() : {}))
-      .then((data) => {
-        if (!stale) itemPhotos = data;
-      })
-      .catch(() => {});
-    return () => (stale = true);
+    if (householdId) loadItemPhotos(householdId);
   });
+
+  async function loadItemPhotos(householdId) {
+    try {
+      const res = await fetch(`/api/households/${householdId}/item-photos`);
+      if (!res.ok) return;
+      const data = await res.json();
+      // Another household may have been picked meanwhile
+      if (householdId === basicsHousehold) itemPhotos = data;
+    } catch {
+      // the list works without photos
+    }
+  }
+
+  function setPhotos(key, photos) {
+    itemPhotos = { ...itemPhotos, [key]: photos };
+  }
 
   function readPicked() {
     try {
@@ -118,10 +126,12 @@
     }
   }
 
-  // A Basic was added or its category set: reload items and remembered categories
+  // A Basic was added or changed: reload items, remembered categories and photos
+  // (a renamed Basic takes its photos along)
   function afterBasics() {
     refreshItems();
     loadShop();
+    if (basicsHousehold) loadItemPhotos(basicsHousehold);
   }
 
   async function loadHouseholds() {
@@ -605,7 +615,7 @@
     item={itemSheet}
     householdId={basicsHousehold}
     photos={photosOf(itemSheet)}
-    onphotos={(key, photos) => (itemPhotos = { ...itemPhotos, [key]: photos })}
+    onphotos={setPhotos}
     onclose={() => (itemSheet = null)}
     onsaved={(changes) => {
       Object.assign(itemSheet, changes);
@@ -619,7 +629,7 @@
 {/if}
 
 {#if showBasics && basicsHousehold}
-  <BasicsSheet householdId={basicsHousehold} listId={id} {shop} onclose={() => (showBasics = false)} onadded={afterBasics} />
+  <BasicsSheet householdId={basicsHousehold} listId={id} {shop} {photosOf} onphotos={setPhotos} onclose={() => (showBasics = false)} onadded={afterBasics} />
 {/if}
 
 <style>

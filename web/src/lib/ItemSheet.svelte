@@ -2,36 +2,11 @@
   import { fly, fade } from 'svelte/transition';
   import { t } from './i18n.svelte.js';
   import QuantityStepper from './QuantityStepper.svelte';
-  import PhotoSlot from './PhotoSlot.svelte';
-  import PhotoViewer from './PhotoViewer.svelte';
-  import { uploadPhoto } from './photos.js';
-  import { normalizeItemName } from '../../../shared/names.js';
+  import ItemPhotos from './ItemPhotos.svelte';
 
   // Count and note of one list item. onsaved(changes) gets the fields that were saved.
-  // Photos (front + back) belong to the item name in householdId and are saved right
-  // away, not with the Save button; onphotos(key, { front, back }) reports changes.
+  // Photos (front + back) belong to the item name in householdId, see ItemPhotos.
   let { listId, item, householdId = null, photos = null, onphotos, onclose, onsaved } = $props();
-
-  const SIDES = ['front', 'back'];
-  let key = $derived(normalizeItemName(item.name));
-  let current = $derived({ front: photos?.front ?? null, back: photos?.back ?? null });
-  let viewing = $state(null);
-  let viewerPhotos = $derived(SIDES.map((s) => current[s]).filter(Boolean));
-
-  function photoUrl(side) {
-    return `/api/households/${householdId}/item-photos/${side}?name=${encodeURIComponent(item.name)}`;
-  }
-
-  async function uploadSide(side, file) {
-    const photo = await uploadPhoto(photoUrl(side), file, 'PUT');
-    onphotos?.(key, { ...current, [side]: photo });
-  }
-
-  async function removeSide(side) {
-    const res = await fetch(photoUrl(side), { method: 'DELETE' });
-    if (!res.ok && res.status !== 404) throw new Error();
-    onphotos?.(key, { ...current, [side]: null });
-  }
 
   // Start values only: the sheet is created fresh for every item
   // svelte-ignore state_referenced_locally
@@ -88,19 +63,7 @@
 
   {#if householdId}
     <div class="field">
-      <span class="label">{t('item.photos')}</span>
-      <div class="photos">
-        {#each SIDES as side (side)}
-          <PhotoSlot
-            label={t(`item.${side}`)}
-            photo={current[side]}
-            upload={(file) => uploadSide(side, file)}
-            remove={() => removeSide(side)}
-            onview={() => (viewing = viewerPhotos.indexOf(current[side]))}
-          />
-        {/each}
-      </div>
-      <p class="hint">{t('item.photosHint', { name: item.name })}</p>
+      <ItemPhotos {householdId} name={item.name} {photos} {onphotos} />
     </div>
   {/if}
 
@@ -114,10 +77,6 @@
   </div>
 </form>
 
-{#if viewing !== null && viewerPhotos.length}
-  <PhotoViewer photos={viewerPhotos} start={Math.max(0, viewing)} onclose={() => (viewing = null)} />
-{/if}
-
 <style>
   .amount {
     color: var(--muted);
@@ -127,16 +86,6 @@
 
   textarea { width: 100%; }
 
-  .photos {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 12px;
-  }
-  .hint {
-    margin: 8px 0 0;
-    font-size: 0.8rem;
-    color: var(--muted);
-  }
   .ghost,
   .btn-primary { min-height: 52px; }
   .error { text-align: center; }

@@ -110,6 +110,18 @@ router.get('/item-photos/:photoId/:size', (req, res) => {
   sendUpload(res, size === 'full' ? row.file : row.thumb_file);
 });
 
+// A renamed Basic takes its photos along, unless another Basic still uses the old
+// name. A side the new name already has a photo for stays as it is.
+export function moveItemPhotos(householdId, oldName, newName) {
+  const from = normalizeItemName(oldName);
+  const to = normalizeItemName(newName);
+  if (from === to) return;
+  const names = db.prepare('SELECT name FROM basics WHERE household_id = ?').all(householdId);
+  if (names.some((b) => normalizeItemName(b.name) === from)) return;
+  db.prepare('UPDATE OR IGNORE item_photos SET item_key = ? WHERE household_id = ? AND item_key = ?')
+    .run(to, householdId, from);
+}
+
 // Files of a household's item photos (to remove them with the household)
 export function householdPhotoFiles(householdId) {
   return photoFiles(db.prepare('SELECT file, thumb_file FROM item_photos WHERE household_id = ?').all(householdId));

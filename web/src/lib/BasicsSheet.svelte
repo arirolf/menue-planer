@@ -3,10 +3,12 @@
   import { t } from './i18n.svelte.js';
   import QuantityStepper from './QuantityStepper.svelte';
   import CategoryPicker from './CategoryPicker.svelte';
+  import ItemPhotos from './ItemPhotos.svelte';
 
   // householdId: whose Basics; listId: the open list items get added to;
-  // shop: categories (from /api/shop) for the category picker
-  let { householdId, listId, shop, onclose, onadded } = $props();
+  // shop: categories (from /api/shop) for the category picker;
+  // photosOf(basic): its { front, back } photos or null, onphotos(key, photos): they changed
+  let { householdId, listId, shop, photosOf, onphotos, onclose, onadded } = $props();
 
   let byId = $derived(new Map(shop.categories.map((c) => [c.id, c])));
 
@@ -143,7 +145,7 @@
   load();
 </script>
 
-{#snippet basicForm()}
+{#snippet basicForm(basic = null)}
   <form class="basic-form" onsubmit={save}>
     <input type="text" bind:value={form.name} placeholder={t('basics.name')} maxlength="100" required />
     <div class="form-row">
@@ -151,6 +153,12 @@
       <input type="text" inputmode="numeric" bind:value={form.barcode} placeholder={t('basics.barcode')} maxlength="14" />
     </div>
     <CategoryPicker {shop} bind:value={form.category_id} />
+    {#if basic}
+      <!-- Under the saved name; the server moves the photos when a rename is saved -->
+      <div><ItemPhotos {householdId} name={basic.name} photos={photosOf(basic)} {onphotos} /></div>
+    {:else}
+      <p class="photo-hint">{t('basics.photosAfterSave')}</p>
+    {/if}
     <div class="sheet-actions">
       <button type="button" class="ghost" onclick={() => (editing = null)}>{t('common.cancel')}</button>
       <button type="submit" class="btn-primary" disabled={saving || !form.name.trim()}>
@@ -203,13 +211,14 @@
         {#each shown as basic (basic.id)}
           <li class:open={picking?.id === basic.id || editing === basic.id}>
             {#if editing === basic.id}
-              {@render basicForm()}
+              {@render basicForm(basic)}
             {:else}
               <div class="row">
                 <button class="pick" onclick={() => pick(basic)}>
                   <span class="name">
                     {#if byId.get(basic.category_id)}<span class="emoji">{byId.get(basic.category_id).emoji ?? ''}</span>{/if}
                     {basic.name}
+                    {#if photosOf(basic)}<span class="has-photos" title={t('item.hasPhotos')}>📷</span>{/if}
                   </span>
                   {#if basic.default_amount}<span class="amount">{basic.default_amount}</span>{/if}
                 </button>
@@ -406,6 +415,18 @@
   }
 
   .emoji { margin-right: 4px; }
+
+  .has-photos {
+    margin-left: 4px;
+    font-size: 0.75rem;
+    opacity: 0.6;
+  }
+
+  .photo-hint {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
 
   .icon {
     flex-shrink: 0;

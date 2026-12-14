@@ -39,7 +39,8 @@ gemeinsamer Kalender und Einkaufslisten. Oberfläche auf Deutsch und Englisch.*
   the product's barcode right in the list. The first scan of a new product saves it as a
   Basic (name filled in from [Open Food Facts](https://world.openfoodfacts.org/) when
   known); later scans just ask "how many?". Adding a Basic that's still on the list
-  raises its count ("2× Milch"). The camera needs HTTPS (or `localhost`); you can always
+  raises its count ("2× Milch"). Edit a Basic (✏️) to change it or add its front and back
+  photo without putting it on a list first. The camera needs HTTPS (or `localhost`); you can always
   type the code instead. The server looks up unknown barcodes at Open Food Facts, so that
   needs internet access; everything else works without it.
 - **Installable** on phones as an app (PWA), with your own colors.

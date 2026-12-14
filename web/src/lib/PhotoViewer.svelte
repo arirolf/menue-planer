@@ -54,10 +54,10 @@
     {/key}
   </div>
 
-  <button class="close" onclick={onclose} aria-label={t('common.close')}>✕</button>
+  <button type="button" class="close" onclick={onclose} aria-label={t('common.close')}>✕</button>
   {#if photos.length > 1}
-    <button class="nav prev" onclick={() => go(-1)} disabled={index === 0} aria-label={t('photo.previous')}>‹</button>
-    <button class="nav next" onclick={() => go(1)} disabled={index === photos.length - 1} aria-label={t('photo.next')}>›</button>
+    <button type="button" class="nav prev" onclick={() => go(-1)} disabled={index === 0} aria-label={t('photo.previous')}>‹</button>
+    <button type="button" class="nav next" onclick={() => go(1)} disabled={index === photos.length - 1} aria-label={t('photo.next')}>›</button>
     <span class="count">{index + 1} / {photos.length}</span>
   {/if}
 </div>
